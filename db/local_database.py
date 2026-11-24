@@ -1,8 +1,7 @@
 """Local SQLite database adapter for Vega Ticketing development.
 
-This adapter uses the same field names as the application's ticket and
-NAS backup data. It is isolated from the live application and can later be
-replaced by a Cloudflare D1 adapter.
+Uses the isolated local development database by default.
+This module does not connect to Supabase or Cloudflare.
 """
 
 from __future__ import annotations
@@ -11,6 +10,7 @@ import sqlite3
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Iterator
+
 
 DEFAULT_DB_PATH = Path("data") / "vega_ticketing_dev.db"
 
@@ -46,7 +46,7 @@ NAS_FIELDS = (
 
 
 class LocalDatabase:
-    """SQLite adapter used for local Vega Ticketing development."""
+    """SQLite adapter for local Vega Ticketing development."""
 
     def __init__(self, db_path: str | Path = DEFAULT_DB_PATH) -> None:
         self.db_path = Path(db_path)
@@ -57,6 +57,7 @@ class LocalDatabase:
         connection = sqlite3.connect(self.db_path)
         connection.row_factory = sqlite3.Row
         connection.execute("PRAGMA foreign_keys = ON")
+
         try:
             yield connection
             connection.commit()
@@ -66,7 +67,11 @@ class LocalDatabase:
         finally:
             connection.close()
 
-    def execute(self, sql: str, parameters: tuple[Any, ...] = ()) -> None:
+    def execute(
+        self,
+        sql: str,
+        parameters: tuple[Any, ...] = (),
+    ) -> None:
         with self.connect() as connection:
             connection.execute(sql, parameters)
 
@@ -90,7 +95,7 @@ class LocalDatabase:
     ) -> dict[str, Any] | None:
         with self.connect() as connection:
             row = connection.execute(sql, parameters).fetchone()
-            return dict(row) if row else None
+            return dict(row) if row is not None else None
 
     def initialize(
         self,
@@ -116,9 +121,15 @@ class LocalDatabase:
         ]
 
         values = {field: payload.get(field) for field in allowed}
-        values.setdefault("status", "Open")
-        values.setdefault("category", "Other")
-        values.setdefault("resolutiontime", 0)
+
+        defaults = {
+            "status": "Open",
+            "category": "Other",
+            "resolutiontime": 0,
+        }
+        for field, default in defaults.items():
+            if values[field] is None:
+                values[field] = default
 
         columns = ", ".join(allowed)
         placeholders = ", ".join("?" for _ in allowed)
@@ -163,7 +174,11 @@ class LocalDatabase:
             (ticket_id,),
         )
 
-    def update_ticket(self, ticket_id: int, payload: dict[str, Any]) -> bool:
+    def update_ticket(
+        self,
+        ticket_id: int,
+        payload: dict[str, Any],
+    ) -> bool:
         allowed = [
             "date",
             "username",
@@ -188,22 +203,15 @@ class LocalDatabase:
         if not updates:
             return False
 
-        updates["updatedat"] = "CURRENT_TIMESTAMP"
+        assignments = [f"{field} = ?" for field in updates]
+        assignments.append("updatedat = CURRENT_TIMESTAMP")
 
-        set_sql = ", ".join(
-            f"{field} = CURRENT_TIMESTAMP" if field == "updatedat"
-            else f"{field} = ?"
-            for field in updates
-        )
-        parameters = [
-            value for field, value in updates.items() if field != "updatedat"
-        ]
-        parameters.append(ticket_id)
-
+        parameters = tuple(updates.values()) + (ticket_id,)
+        set_sql = ", ".join(assignments)
         sql = f"UPDATE tickets SET {set_sql} WHERE id = ?"
 
         with self.connect() as connection:
-            cursor = connection.execute(sql, tuple(parameters))
+            cursor = connection.execute(sql, parameters)
             return cursor.rowcount > 0
 
     def delete_ticket(self, ticket_id: int) -> bool:
@@ -226,8 +234,14 @@ class LocalDatabase:
         ]
 
         values = {field: payload.get(field) for field in allowed}
-        values.setdefault("status", "Success")
-        values.setdefault("storageused", 0)
+
+        defaults = {
+            "status": "Success",
+            "storageused": 0,
+        }
+        for field, default in defaults.items():
+            if values[field] is None:
+                values[field] = default
 
         columns = ", ".join(allowed)
         placeholders = ", ".join("?" for _ in allowed)
