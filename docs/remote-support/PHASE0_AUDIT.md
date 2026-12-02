@@ -36,18 +36,19 @@ README describes ticketing, NAS monitoring, reports, role-based authentication, 
 
 ## 3. Supabase project identification
 
-The repository README's documented Supabase URL resolves to project ref `vuwxmvyzpxqhcuboqdfp`, displayed in the connected Supabase account as **“Madmax1583's Project”** (region `ap-southeast-1`, status `ACTIVE_HEALTHY`). Its public schema contains the ticketing tables described by the README, including `tickets`, `users`, and `nas_backups`.
+The repository README's documented Supabase URL resolves to project ref `vuwxmvyzpxqhcuboqdfp`, displayed in the connected Supabase account as **“Madmax1583's Project”** (region `ap-southeast-1`, status `ACTIVE_HEALTHY`). The user has confirmed this is the authoritative Vega IT Ticketing database for this project.
 
-A separate project named **“Vega Ticketing Version 2.0”** (ref `ndezuuutomgskjzvohky`, region `ap-northeast-1`) is currently `INACTIVE`. It was not restored or modified. Confirm which project is the intended current production database before any migration or write.
+A separate project named **“Vega Ticketing Version 2.0”** (ref `ndezuuutomgskjzvohky`, region `ap-northeast-1`) is currently `INACTIVE`. It remains out of scope and was not restored or modified.
 
-The active README-configured project currently reports:
-- `tickets`: integer primary key; date is TEXT; RLS enabled; 87 rows at inspection.
-- `users`: bigint identity primary key; username unique; role and passwordhash columns; RLS enabled; 0 rows at inspection.
-- `nas_backups`: bigint identity primary key; RLS enabled; 0 rows at inspection.
+The authoritative project schema inspection reports:
+- `tickets`: integer primary key (`id`), `date` stored as TEXT, 12 business columns plus the key; RLS enabled. The earlier metadata count was 87 rows.
+- `users`: bigint primary key (`id`), unique `username`, `displayname`, `role`, `passwordhash`, `active`, `mustchangepassword`, `createdat`, and `updatedat`; RLS enabled. The earlier metadata count was 0 rows.
+- `nas_backups`: bigint primary key, date/server/status fields and storage/remarks metadata; RLS enabled. The earlier metadata count was 0 rows.
 - Additional public tables include management-pack snapshots and GZ-related `products` / `reel_jobs` tables.
+- Catalog inspection returned no declared foreign-key constraints among the public tables inspected. In particular, `tickets` and `users` have no declared relational link suitable for a direct remote-session foreign key today.
 - Supabase migration history returned no recorded migrations for this project.
 
-Counts are point-in-time metadata, not a data-quality or backup assessment.
+Counts are point-in-time metadata, not a data-quality or backup assessment. The `users` table being empty while the application code contains user authentication logic is a key item to reconcile with the live deployed app and actual authentication source before linking remote-support identities.
 
 ## 4. Live Supabase security findings
 
@@ -76,9 +77,9 @@ This is evidence of an unsafe database authorization configuration, not evidence
 ## 6. Application integration observations
 
 - `script.py` combines UI, authentication, data access, and business logic.
-- Ticket records use an integer `id` in the inspected Supabase schema; the exact live constraints should be revalidated before defining a foreign key.
-- Existing user records use bigint IDs, usernames, and role strings. The table was empty at inspection, so its role as the live identity source needs confirmation.
-- Ticketing includes a ticket workflow suitable for linking remote-support sessions, subject to schema validation.
+- Ticket records use an integer `id`; the `users` table uses bigint IDs. No foreign-key relationship between these tables was found in the catalog, so a remote session should store a nullable ticket reference with a validated application-level lookup until a safe relational mapping is designed.
+- The `users` table was empty at inspection, despite application authentication logic. Determine whether deployed users are stored in another identity store, SQLite fallback, or another Supabase project before implementing operator-to-user foreign keys.
+- Ticketing includes a ticket workflow suitable for linking remote-support sessions, but the relationship must not assume a user foreign key that does not currently exist.
 - The safest integration seam is a separate remote-support API and a small ticketing UI adapter. Do not add media streaming, long-running WebSocket handling, or Windows agent logic to the Streamlit process.
 
 ## 7. Security review items
@@ -98,21 +99,21 @@ This is evidence of an unsafe database authorization configuration, not evidence
 
 ## 8. Test baseline
 
-The repository contains `tests/test_report_filtering.py`, covering department normalization and ticket scope filtering. The current inspection retrieved this test file, but did not execute it because the repository has not been cloned into a controlled local test environment in this Phase 0 pass.
+The repository contains `tests/test_report_filtering.py` and its implementation module `report_filtering.py`. I executed the seven tests in an isolated temporary directory using the source contents retrieved from the `main` branch: **7 passed in 0.06 seconds**. This verifies that test module and helper module together, but it is not a full repository test run: the complete project was not cloned, all pinned dependencies were not installed from `requirements.txt`, and the Streamlit application was not started. No production database was used by this test run.
 
-Next test-baseline step: obtain the repository in the working environment, install pinned dependencies in an isolated virtual environment, run `pytest -q`, and record Python version and exact result. Do not run migrations or connect test runs to production data.
+Full baseline still required: clone the exact baseline commit in a controlled local environment, install pinned dependencies in a virtual environment, run `pytest -q`, and perform a safe application startup smoke test with non-production configuration.
 
 ## 9. Items not yet verified
 
-1. Actual deployed key type and runtime secrets for the Streamlit application.
-2. Intended production Supabase project: active README-configured project or inactive “Vega Ticketing Version 2.0”.
-3. Actual Streamlit hosting provider, runtime, deployment secrets, and current production branch/deploy workflow.
-4. Cloudflare account entitlements, DNS zone, Access configuration, Tunnel availability, and R2 setup.
-5. Existing domain/subdomain naming and certificate strategy.
-6. VEGA network egress policy across office, manufacturing VLANs, and remote users.
-7. Windows endpoint OS versions, privilege model, GPO/Intune deployment route, and endpoint protection exclusions.
-8. Expected number of managed endpoints and concurrent remote sessions.
-9. Data retention, session recording policy (if any), employee notice/consent, and India privacy/legal review.
+1. Actual deployed Supabase key type and runtime secrets for the Streamlit application; do not infer from README configuration.
+2. Actual Streamlit hosting provider, runtime, deployment secrets, and current production branch/deploy workflow.
+3. Cloudflare account entitlements, DNS zone, Access configuration, Tunnel availability, and R2 setup.
+4. Existing domain/subdomain naming and certificate strategy.
+5. VEGA network egress policy across office, manufacturing VLANs, and remote users.
+6. Windows endpoint OS versions, privilege model, GPO/Intune deployment route, and endpoint protection exclusions.
+7. Expected number of managed endpoints and concurrent remote sessions.
+8. Data retention, session recording policy (if any), employee notice/consent, and India privacy/legal review.
+9. Reconcile the empty Supabase `users` table with the running application's actual identity source before operator identity mapping.
 
 ## 10. Phase 0 conclusion
 
@@ -120,4 +121,4 @@ The repository is suitable for integration through a separate service, but it is
 
 The live Supabase review uncovered an existing access-control issue that should be treated as a separate priority. Remote-support development must use a dedicated least-privilege data path and must not inherit the current anonymous access model.
 
-Do not start remote screen streaming or unattended access until the intended database, security model, deployment path, identity/MFA integration, and network/media relay requirements have been verified.
+Do not start remote screen streaming or unattended access until the deployed app's real identity source, existing database security remediation plan, deployment path, identity/MFA integration, and network/media relay requirements have been verified. The authoritative database is confirmed as `vuwxmvyzpxqhcuboqdfp`; no schema or policy changes have been made.
