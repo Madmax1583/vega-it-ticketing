@@ -181,7 +181,7 @@ Confirmed network facts:
 1. Treat the environment as a multi-site network with FortiGate-managed site-to-site VPN paths and independently connected units where applicable; there is no RF path.
 2. Do not assume every unit has the same route to the internet, central offices, domain controllers, or other units.
 3. Windows agents should establish authenticated outbound TLS connections to the remote-support control plane using the unit's available internet path. Where a unit's policy requires or prefers corporate routing, validate that path separately.
-4. WebRTC media should use ICE connectivity checks and a TURN relay fallback. Test direct paths across VPN, RF, local internet, NAT, and firewall policy combinations; do not assume VPN reachability guarantees peer-to-peer media reachability.
+4. WebRTC media should use ICE connectivity checks and a TURN relay fallback. Test direct paths across VPN, local internet, NAT, and firewall policy combinations; do not assume VPN reachability guarantees peer-to-peer media reachability.
 5. Keep access authorization in the remote-support service. Network reachability through a VPN or RF link must never itself authorize a technician to control an endpoint.
 6. Do not open inbound RDP/VNC or remote-support listener ports from the public internet. Any inter-site firewall rules should be narrowly scoped to documented source/destination networks and required protocols.
 7. Before rollout, document each unit's subnet, FortiGate/interface, VPN peer/route, local internet breakout, DNS/DC reachability, NAT behavior, and outbound filtering.
@@ -195,7 +195,7 @@ Confirmed network facts:
 
 Do not describe the remote units as having cloned or independent AD environments. The number of domain controllers within each AD environment, their physical placement, replication topology, DNS configuration, and reachability from units using separate internet connections remain unverified. The statement "one Active Directory at each side" describes the two AD environments and should not be interpreted as confirmation that each environment has exactly one domain controller.
 
-**Design consequence:** device enrollment and identity mapping should recognize the two distinct AD environments. For each unit, verify whether its endpoints can reach the appropriate AD DNS/domain services over the available FortiGate VPN/RF route, or whether they use another approved authentication path. Do not assume local internet access by itself provides AD connectivity.
+**Design consequence:** device enrollment and identity mapping should recognize the two distinct AD environments. For each unit, verify whether its endpoints can reach the appropriate AD DNS/domain services over the available FortiGate VPN route, or whether they use another approved authentication path. Do not assume local internet access by itself provides AD connectivity.
 
 
 ## 14. Clarification: VPN internet paths versus RF leased-line connectivity
