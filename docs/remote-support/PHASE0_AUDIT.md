@@ -127,7 +127,7 @@ The connected Cloudflare profile exposes one account, **Amitbhatnagar617@gmail.c
 3. Cloudflare plan/feature entitlements, Access configuration, domain/DNS ownership decision, Tunnel design, and dedicated R2 policy.
 4. Existing domain/subdomain naming and certificate strategy.
 5. VEGA network egress policy across office, manufacturing VLANs, and remote users.
-6. Endpoint management: user reports Windows computers are currently configured manually and that an Active Directory Controller (ADC) is in place. Confirm whether endpoints are domain-joined and whether Group Policy is available/used for deployment; do not assume GPO is currently managing them.
+6. Endpoint management: user confirms Windows computers are currently configured manually, an Active Directory Controller (ADC) is in place, and all company Windows computers are joined to the Active Directory domain. Group Policy is therefore a candidate for centralized agent deployment/configuration, but existing GPO structure, OU targeting, software deployment practices, and permissions still need read-only review before implementation.
 7. Windows endpoint OS versions, privilege model, deployment route (manual initially; GPO availability to be confirmed), and endpoint protection exclusions.
 8. User has provided an initial scale estimate of **300+ users**. The user confirms that all computers in scope are **Windows computers**. The exact managed Windows endpoint count is still to be confirmed; do not assume it equals the 300+ user estimate until device inventory is checked. The user estimates **1–2 concurrent remote-support sessions** as the expected operating load.
 9. Data retention, session recording policy (if any), employee notice/consent, and India privacy/legal review.
