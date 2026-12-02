@@ -19,6 +19,7 @@
 | Tests | pytest; one visible test module for report filtering |
 | Dependencies | requirements.txt pins core dependencies |
 | Existing remote-support code | No matching remote desktop/agent/WebSocket implementation found in initial default-branch searches; not proof that no hidden or unindexed implementation exists |
+| Hosting | User confirmed the existing production-facing Streamlit application is hosted on Streamlit Community Cloud |
 
 README describes ticketing, NAS monitoring, reports, role-based authentication, and multi-location support. The README schema and production counts may be stale; validate against the live Supabase project before relying on them.
 
@@ -82,7 +83,10 @@ This is evidence of an unsafe database authorization configuration, not evidence
 - Ticket records use an integer `id`; the `users` table uses bigint IDs. No foreign-key relationship between these tables was found in the catalog, so a remote session should store a nullable ticket reference with a validated application-level lookup until a safe relational mapping is designed.
 - The `users` table was empty at inspection, despite application authentication logic. Determine whether deployed users are stored in another identity store, SQLite fallback, or another Supabase project before implementing operator-to-user foreign keys.
 - Ticketing includes a ticket workflow suitable for linking remote-support sessions, but the relationship must not assume a user foreign key that does not currently exist.
-- The safest integration seam is a separate remote-support API and a small ticketing UI adapter. Do not add media streaming, long-running WebSocket handling, or Windows agent logic to the Streamlit process.
+- The safest integration seam is a separate remote-support API and a small ticketing UI adapter. Do not add media streaming, persistent background workers, or Windows agent logic to the Streamlit process.
+- The user confirmed that the existing application is hosted on **Streamlit Community Cloud**. Retain Community Cloud for the interactive ticketing/technician dashboard; it is not the host for the persistent FastAPI control plane, Windows agent listener, TURN server, or media relay.
+- The Streamlit UI should call the separate control plane over authenticated HTTPS. Keep UI configuration in Community Cloud secrets, and never expose service-role credentials or long-lived signing secrets to browser code or endpoint agents.
+- Confirm the deployed Streamlit app's linked GitHub repository/branch, app settings, runtime version, and configured secrets through a read-only deployment review. Do not change deployment settings during Phase 0.
 
 ## 7. Security review items
 
@@ -119,7 +123,7 @@ The connected Cloudflare profile exposes one account, **Amitbhatnagar617@gmail.c
 ## 10. Items not yet verified
 
 1. Actual deployed Supabase key type and runtime secrets for the Streamlit application; do not infer from README configuration.
-2. Actual Streamlit hosting provider, runtime, deployment secrets, and current production branch/deploy workflow.
+2. Streamlit Community Cloud is confirmed as the hosting provider; actual app settings, runtime version, configured secrets, linked GitHub branch, and deployment workflow remain unverified.
 3. Cloudflare plan/feature entitlements, Access configuration, domain/DNS ownership decision, Tunnel design, and dedicated R2 policy.
 4. Existing domain/subdomain naming and certificate strategy.
 5. VEGA network egress policy across office, manufacturing VLANs, and remote users.
@@ -129,7 +133,13 @@ The connected Cloudflare profile exposes one account, **Amitbhatnagar617@gmail.c
 9. Reconcile the empty Supabase `users` table with the running application's actual identity source before operator identity mapping.
 10. Enforce Cloudflare administrator MFA and confirm all Cloudflare administrators have appropriate least-privilege access.
 
-## 10. Phase 0 conclusion
+## 10. Streamlit Community Cloud hosting decision
+
+The user confirmed that the existing Vega IT Ticketing application runs on **Streamlit Community Cloud**. The selected pattern is to retain that deployment as the interactive ticketing and technician dashboard and integrate it with a separately hosted FastAPI control plane over authenticated HTTPS.
+
+Community Cloud should not be treated as a persistent application server for the remote-support control plane, endpoint agent connections, TURN, or live media relay. Remote-support state must remain in authoritative external services, not local files or process memory. The exact deployed app settings, linked repository/branch, runtime, and secrets remain to be inspected read-only. No Community Cloud configuration or production deployment was changed.
+
+## 11. Phase 0 conclusion
 
 The repository is suitable for integration through a separate service, but it is not currently structured as a remote-support platform. The first engineering milestone should be a separately deployable control-plane scaffold and device-enrollment API, backed by dedicated Supabase tables and a minimal inventory view.
 
