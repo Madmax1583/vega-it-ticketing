@@ -127,11 +127,12 @@ The connected Cloudflare profile exposes one account, **Amitbhatnagar617@gmail.c
 3. Cloudflare plan/feature entitlements, Access configuration, domain/DNS ownership decision, Tunnel design, and dedicated R2 policy.
 4. Existing domain/subdomain naming and certificate strategy.
 5. VEGA network egress policy across office, manufacturing VLANs, and remote users.
-6. Windows endpoint OS versions, privilege model, GPO/Intune deployment route, and endpoint protection exclusions.
-7. User has provided an initial scale estimate of **300+ users**. The user confirms that all computers in scope are **Windows computers**. The exact managed Windows endpoint count is still to be confirmed; do not assume it equals the 300+ user estimate until device inventory is checked. The user estimates **1–2 concurrent remote-support sessions** as the expected operating load.
-8. Data retention, session recording policy (if any), employee notice/consent, and India privacy/legal review.
-9. Reconcile the empty Supabase `users` table with the running application's actual identity source before operator identity mapping.
-10. Enforce Cloudflare administrator MFA and confirm all Cloudflare administrators have appropriate least-privilege access.
+6. Endpoint management: user reports Windows computers are currently configured manually and that an Active Directory Controller (ADC) is in place. Confirm whether endpoints are domain-joined and whether Group Policy is available/used for deployment; do not assume GPO is currently managing them.
+7. Windows endpoint OS versions, privilege model, deployment route (manual initially; GPO availability to be confirmed), and endpoint protection exclusions.
+8. User has provided an initial scale estimate of **300+ users**. The user confirms that all computers in scope are **Windows computers**. The exact managed Windows endpoint count is still to be confirmed; do not assume it equals the 300+ user estimate until device inventory is checked. The user estimates **1–2 concurrent remote-support sessions** as the expected operating load.
+9. Data retention, session recording policy (if any), employee notice/consent, and India privacy/legal review.
+10. Reconcile the empty Supabase `users` table with the running application's actual identity source before operator identity mapping.
+11. Enforce Cloudflare administrator MFA and confirm all Cloudflare administrators have appropriate least-privilege access.
 
 ## 10. Streamlit Community Cloud hosting decision
 
