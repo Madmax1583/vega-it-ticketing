@@ -163,3 +163,27 @@ The repository is suitable for integration through a separate service, but it is
 The live Supabase review uncovered an existing access-control issue that should be treated as a separate priority. Remote-support development must use a dedicated least-privilege data path and must not inherit the current anonymous access model.
 
 Do not start remote screen streaming or unattended access until the deployed app's real identity source, existing database security remediation plan, deployment path, identity/MFA integration, and network/media relay requirements have been verified. The authoritative database is confirmed as `vuwxmvyzpxqhcuboqdfp`; no schema or policy changes have been made. Cloudflare account inventory is complete but no zone or Tunnel is configured yet.
+
+
+## 12. Network topology clarification — supersedes earlier VPN assumption
+
+**Updated from the user's direct clarification on 2026-12-02.** Earlier statements in this audit that VEGA and KnitPro have no site-to-site VPN, or that site-to-site connectivity is not an existing dependency, are superseded by this section and must not be used for design decisions.
+
+Confirmed network facts:
+- VEGA uses Fortinet FortiGate 100F firewalls.
+- KnitPro also uses Fortinet FortiGate 100F firewalls.
+- Both environments have firewall-to-firewall site-to-site VPN connections.
+- RF leased-line connectivity between some units is configured through the firewalls.
+- Some units use separate/local internet connections rather than relying solely on a central site's internet connection.
+- The environment includes multiple units; exact VPN peer topology, RF link topology, routing, subnet inventory, and per-unit internet paths have not yet been documented.
+
+**Architecture implications:**
+1. Treat the environment as a hybrid multi-site network with FortiGate-managed VPN and RF paths, plus independently connected units.
+2. Do not assume every unit has the same route to the internet, central offices, domain controllers, or other units.
+3. Windows agents should establish authenticated outbound TLS connections to the remote-support control plane using the unit's available internet path. Where a unit's policy requires or prefers corporate routing, validate that path separately.
+4. WebRTC media should use ICE connectivity checks and a TURN relay fallback. Test direct paths across VPN, RF, local internet, NAT, and firewall policy combinations; do not assume VPN reachability guarantees peer-to-peer media reachability.
+5. Keep access authorization in the remote-support service. Network reachability through a VPN or RF link must never itself authorize a technician to control an endpoint.
+6. Do not open inbound RDP/VNC or remote-support listener ports from the public internet. Any inter-site firewall rules should be narrowly scoped to documented source/destination networks and required protocols.
+7. Before rollout, document each unit's subnet, FortiGate/interface or RF termination, VPN peer/route, local internet breakout, DNS/DC reachability, NAT behavior, and outbound filtering.
+
+**Still to confirm:** whether all units can reach the relevant domain controllers and DNS services across the existing routes; whether local internet units permit outbound WebSocket/TLS and WebRTC UDP; whether outbound UDP is restricted; and the actual FortiGate policy/NAT behavior. No firewall configuration has been inspected or changed as part of this clarification.
