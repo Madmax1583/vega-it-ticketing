@@ -187,3 +187,12 @@ Confirmed network facts:
 7. Before rollout, document each unit's subnet, FortiGate/interface or RF termination, VPN peer/route, local internet breakout, DNS/DC reachability, NAT behavior, and outbound filtering.
 
 **Still to confirm:** whether all units can reach the relevant domain controllers and DNS services across the existing routes; whether local internet units permit outbound WebSocket/TLS and WebRTC UDP; whether outbound UDP is restricted; and the actual FortiGate policy/NAT behavior. No firewall configuration has been inspected or changed as part of this clarification.
+
+
+## 13. Active Directory topology clarification
+
+**Updated from the user's clarification on 2026-12-02.** There are two separate AD environments overall: one VEGA Active Directory environment for `vega.co.in` and one KnitPro Active Directory environment for `knitpro.co.in`. The user clarified that there are no cloned Active Directory environments at the units; there is one AD environment at each side.
+
+Do not describe the remote units as having cloned or independent AD environments. The number of domain controllers within each AD environment, their physical placement, replication topology, DNS configuration, and reachability from units using separate internet connections remain unverified. The statement "one Active Directory at each side" describes the two AD environments and should not be interpreted as confirmation that each environment has exactly one domain controller.
+
+**Design consequence:** device enrollment and identity mapping should recognize the two distinct AD environments. For each unit, verify whether its endpoints can reach the appropriate AD DNS/domain services over the available FortiGate VPN/RF route, or whether they use another approved authentication path. Do not assume local internet access by itself provides AD connectivity.
