@@ -196,3 +196,14 @@ Confirmed network facts:
 Do not describe the remote units as having cloned or independent AD environments. The number of domain controllers within each AD environment, their physical placement, replication topology, DNS configuration, and reachability from units using separate internet connections remain unverified. The statement "one Active Directory at each side" describes the two AD environments and should not be interpreted as confirmation that each environment has exactly one domain controller.
 
 **Design consequence:** device enrollment and identity mapping should recognize the two distinct AD environments. For each unit, verify whether its endpoints can reach the appropriate AD DNS/domain services over the available FortiGate VPN/RF route, or whether they use another approved authentication path. Do not assume local internet access by itself provides AD connectivity.
+
+
+## 14. Clarification: VPN internet paths versus RF leased-line connectivity
+
+**Updated from the user's clarification on 2026-12-02.** Distinguish the two transport arrangements:
+- Firewall-to-firewall site-to-site VPN connectivity uses different internet connections at the respective sites.
+- RF leased-line connectivity is a separate shared RF network path (the user clarified that the RF connection is "one"), and is configured through the FortiGate firewalls.
+
+Do not conflate the separate internet underlays used by VPN peers with the RF leased-line path. The exact RF topology, bandwidth, redundancy, addressing, routing, and which units use the RF path remain to be inventoried. Also do not assume every unit has an independent internet connection.
+
+**Design consequence:** map each unit's actual path(s) separately: its local internet breakout (if any), the VPN overlay and peer underlay where applicable, and the RF path where applicable. Validate DNS/domain-controller reachability, control-plane HTTPS/WebSocket egress, NAT, and WebRTC UDP/TURN behavior on each path before rollout. No firewall or routing configuration has been changed.
