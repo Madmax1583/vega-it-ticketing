@@ -126,7 +126,7 @@ The connected Cloudflare profile exposes one account, **Amitbhatnagar617@gmail.c
 2. Streamlit Community Cloud deployment details are partially verified from the user's App settings screenshot: repository `vega-it-ticketing`, branch `main`, main file `script.py`, and Python `3.12`. Configured secrets, deployment workflow, live runtime health, and exact deployed dependency state remain unverified.
 3. Cloudflare plan/feature entitlements, Access configuration, domain/DNS ownership decision, Tunnel design, and dedicated R2 policy.
 4. Existing domain/subdomain naming and certificate strategy.
-6. Network topology and egress: VEGA and KnitPro both use FortiGate 100F firewalls and have firewall-to-firewall site-to-site VPN connectivity over different internet connections at the respective sites. A separate shared RF leased-line network connects some units and is configured through the FortiGate firewalls; the user clarified this is one RF network/path, not the VPN internet underlays. Some units may also have local internet breakout, but do not assume every unit has an independent connection. Exact per-unit routes, RF topology, VPN peers, subnets, routing, DNS/domain-controller reachability, NAT, and outbound firewall policies remain to be inventoried. See Sections 12 and 14 for the confirmed topology and design implications.
+6. Network topology and egress: VEGA and KnitPro both use FortiGate 100F firewalls and have firewall-to-firewall site-to-site VPN connectivity over different internet connections at the respective sites. RF leased-line connectivity is only with KnitPro and is configured through the FortiGate firewalls; it is a separate path from the internet underlays used by the site-to-site VPNs. Some units may also have local internet breakout, but do not assume every unit has an independent connection. Exact RF endpoints/topology, VPN peers, subnets, routing, DNS/domain-controller reachability, NAT, and outbound firewall policies remain to be inventoried. See Sections 12 and 14 for the confirmed topology and design implications.
 7. Windows endpoint OS versions, privilege model, deployment route (manual initially; GPO availability to be confirmed), and endpoint protection exclusions.
 8. User has provided an initial scale estimate of **300+ users**. The user confirms that all computers in scope are **Windows computers**. The exact managed Windows endpoint count is still to be confirmed; do not assume it equals the 300+ user estimate until device inventory is checked. The user estimates **1–2 concurrent remote-support sessions** as the expected operating load.
 9. Data retention, session recording policy (if any), employee notice/consent, and India privacy/legal review.
@@ -172,18 +172,18 @@ Confirmed network facts:
 - VEGA uses Fortinet FortiGate 100F firewalls.
 - KnitPro also uses Fortinet FortiGate 100F firewalls.
 - Both environments have firewall-to-firewall site-to-site VPN connections.
-- RF leased-line connectivity between some units is configured through the firewalls.
+- RF leased-line connectivity is only with KnitPro and is configured through the FortiGate firewalls. It is not a shared RF network serving the other units.
 - Some units use separate/local internet connections rather than relying solely on a central site's internet connection.
-- The environment includes multiple units; exact VPN peer topology, RF link topology, routing, subnet inventory, and per-unit internet paths have not yet been documented.
+- The environment includes multiple units; exact VPN peer topology, the precise RF endpoints and routing, subnet inventory, and per-unit internet paths have not yet been documented.
 
 **Architecture implications:**
-1. Treat the environment as a hybrid multi-site network with FortiGate-managed VPN and RF paths, plus independently connected units.
+1. Treat the environment as a hybrid multi-site network with FortiGate-managed site-to-site VPN paths, an RF path used only for KnitPro connectivity, and independently connected units where applicable.
 2. Do not assume every unit has the same route to the internet, central offices, domain controllers, or other units.
 3. Windows agents should establish authenticated outbound TLS connections to the remote-support control plane using the unit's available internet path. Where a unit's policy requires or prefers corporate routing, validate that path separately.
 4. WebRTC media should use ICE connectivity checks and a TURN relay fallback. Test direct paths across VPN, RF, local internet, NAT, and firewall policy combinations; do not assume VPN reachability guarantees peer-to-peer media reachability.
 5. Keep access authorization in the remote-support service. Network reachability through a VPN or RF link must never itself authorize a technician to control an endpoint.
 6. Do not open inbound RDP/VNC or remote-support listener ports from the public internet. Any inter-site firewall rules should be narrowly scoped to documented source/destination networks and required protocols.
-7. Before rollout, document each unit's subnet, FortiGate/interface or RF termination, VPN peer/route, local internet breakout, DNS/DC reachability, NAT behavior, and outbound filtering.
+7. Before rollout, document each unit's subnet, FortiGate/interface, VPN peer/route, whether it uses the KnitPro-only RF path, local internet breakout, DNS/DC reachability, NAT behavior, and outbound filtering.
 
 **Still to confirm:** whether all units can reach the relevant domain controllers and DNS services across the existing routes; whether local internet units permit outbound WebSocket/TLS and WebRTC UDP; whether outbound UDP is restricted; and the actual FortiGate policy/NAT behavior. No firewall configuration has been inspected or changed as part of this clarification.
 
@@ -201,8 +201,8 @@ Do not describe the remote units as having cloned or independent AD environments
 
 **Updated from the user's clarification on 2026-12-02.** Distinguish the two transport arrangements:
 - Firewall-to-firewall site-to-site VPN connectivity uses different internet connections at the respective sites.
-- RF leased-line connectivity is a separate shared RF network path (the user clarified that the RF connection is "one"), and is configured through the FortiGate firewalls.
+- RF leased-line connectivity is a separate path configured through the FortiGate firewalls and is used only for KnitPro connectivity. It is not a shared RF network for the other units.
 
-Do not conflate the separate internet underlays used by VPN peers with the RF leased-line path. The exact RF topology, bandwidth, redundancy, addressing, routing, and which units use the RF path remain to be inventoried. Also do not assume every unit has an independent internet connection.
+Do not conflate the separate internet underlays used by VPN peers with the RF leased-line path. The exact RF endpoints, bandwidth, redundancy, addressing, and routing remain to be inventoried. Also do not assume every unit has an independent internet connection.
 
-**Design consequence:** map each unit's actual path(s) separately: its local internet breakout (if any), the VPN overlay and peer underlay where applicable, and the RF path where applicable. Validate DNS/domain-controller reachability, control-plane HTTPS/WebSocket egress, NAT, and WebRTC UDP/TURN behavior on each path before rollout. No firewall or routing configuration has been changed.
+**Design consequence:** map each unit's actual path(s) separately: its local internet breakout (if any), the VPN overlay and peer underlay where applicable, and the RF path only where KnitPro connectivity uses it. Validate DNS/domain-controller reachability, control-plane HTTPS/WebSocket egress, NAT, and WebRTC UDP/TURN behavior on each path before rollout. No firewall or routing configuration has been changed.
