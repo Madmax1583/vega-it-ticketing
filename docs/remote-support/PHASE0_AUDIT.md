@@ -50,6 +50,8 @@ The authoritative project schema inspection reports:
 
 Counts are point-in-time metadata, not a data-quality or backup assessment. The `users` table being empty while the application code contains user authentication logic is a key item to reconcile with the live deployed app and actual authentication source before linking remote-support identities.
 
+The README's published metrics (539 tickets, 167 NAS backup logs, 7 active users) do not match the live metadata counts observed during this audit (87 tickets, 0 NAS backup rows, 0 user rows). Treat README badges, counts, and its security section as stale until reconciled. The README claims full access for authenticated users, while live policy inspection found broader anonymous access as well.
+
 ## 4. Live Supabase security findings
 
 Read-only inspection of `pg_policies` and `information_schema.role_table_grants` on the active README-configured project found a **high-priority security concern**:
@@ -103,17 +105,29 @@ The repository contains `tests/test_report_filtering.py` and its implementation 
 
 Full baseline still required: clone the exact baseline commit in a controlled local environment, install pinned dependencies in a virtual environment, run `pytest -q`, and perform a safe application startup smoke test with non-production configuration.
 
-## 9. Items not yet verified
+## 9. Cloudflare account inventory (read-only)
+
+The connected Cloudflare profile exposes one account, **Amitbhatnagar617@gmail.com's Account**. A read-only inventory found:
+- No DNS zones currently attached to this account.
+- No Cloudflare Tunnels currently listed.
+- Two existing R2 buckets: `gzcs-private-assets` and `vega-time-tracker-media`.
+- No VEGA Remote Support-specific bucket was created.
+- The account settings report `enforce_twofactor: false`; this is an account-level enforcement setting and does not prove whether an individual login has MFA configured. Enforce MFA for all administrators before production provisioning.
+
+**Design consequence:** there is not yet a Cloudflare-managed VEGA DNS zone or Tunnel to route a control-plane hostname. Confirm whether the company domain's authoritative DNS should be moved/added to this Cloudflare account or whether an existing DNS provider should remain authoritative. R2 is already available in the account, but a dedicated bucket and lifecycle/access policy should be created only in a later approved provisioning step.
+
+## 10. Items not yet verified
 
 1. Actual deployed Supabase key type and runtime secrets for the Streamlit application; do not infer from README configuration.
 2. Actual Streamlit hosting provider, runtime, deployment secrets, and current production branch/deploy workflow.
-3. Cloudflare account entitlements, DNS zone, Access configuration, Tunnel availability, and R2 setup.
+3. Cloudflare plan/feature entitlements, Access configuration, domain/DNS ownership decision, Tunnel design, and dedicated R2 policy.
 4. Existing domain/subdomain naming and certificate strategy.
 5. VEGA network egress policy across office, manufacturing VLANs, and remote users.
 6. Windows endpoint OS versions, privilege model, GPO/Intune deployment route, and endpoint protection exclusions.
 7. Expected number of managed endpoints and concurrent remote sessions.
 8. Data retention, session recording policy (if any), employee notice/consent, and India privacy/legal review.
 9. Reconcile the empty Supabase `users` table with the running application's actual identity source before operator identity mapping.
+10. Enforce Cloudflare administrator MFA and confirm all Cloudflare administrators have appropriate least-privilege access.
 
 ## 10. Phase 0 conclusion
 
@@ -121,4 +135,4 @@ The repository is suitable for integration through a separate service, but it is
 
 The live Supabase review uncovered an existing access-control issue that should be treated as a separate priority. Remote-support development must use a dedicated least-privilege data path and must not inherit the current anonymous access model.
 
-Do not start remote screen streaming or unattended access until the deployed app's real identity source, existing database security remediation plan, deployment path, identity/MFA integration, and network/media relay requirements have been verified. The authoritative database is confirmed as `vuwxmvyzpxqhcuboqdfp`; no schema or policy changes have been made.
+Do not start remote screen streaming or unattended access until the deployed app's real identity source, existing database security remediation plan, deployment path, identity/MFA integration, and network/media relay requirements have been verified. The authoritative database is confirmed as `vuwxmvyzpxqhcuboqdfp`; no schema or policy changes have been made. Cloudflare account inventory is complete but no zone or Tunnel is configured yet.
