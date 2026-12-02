@@ -135,7 +135,7 @@ The connected Cloudflare profile exposes one account, **Amitbhatnagar617@gmail.c
 
 ## 10. Streamlit Community Cloud hosting decision
 
-The user confirmed that the existing Vega IT Ticketing application runs on **Streamlit Community Cloud**. The selected pattern is to retain that deployment as the interactive ticketing and technician dashboard and integrate it with a separately hosted FastAPI control plane over authenticated HTTPS.
+The user confirmed that the existing Vega IT Ticketing application runs on **Streamlit Community Cloud** and supplied its app URL: https://vega-it-ticketing-8eziwdcu52j5yammld9tje.streamlit.app/. The selected pattern is to retain that deployment as the interactive ticketing and technician dashboard and integrate it with a separately hosted FastAPI control plane over authenticated HTTPS. A public fetch attempt could not inspect the app runtime in this audit environment, so its live status, login flow, and deployed settings remain unverified.
 
 Community Cloud should not be treated as a persistent application server for the remote-support control plane, endpoint agent connections, TURN, or live media relay. Remote-support state must remain in authoritative external services, not local files or process memory. The exact deployed app settings, linked repository/branch, runtime, and secrets remain to be inspected read-only. No Community Cloud configuration or production deployment was changed.
 
