@@ -128,7 +128,7 @@ The connected Cloudflare profile exposes one account, **Amitbhatnagar617@gmail.c
 4. Existing domain/subdomain naming and certificate strategy.
 5. VEGA network egress policy across office, manufacturing VLANs, and remote users.
 6. Windows endpoint OS versions, privilege model, GPO/Intune deployment route, and endpoint protection exclusions.
-7. User has provided an initial scale estimate of **300+ users**. The exact count of managed Windows endpoints (which may differ from user count) remains to be confirmed. The user estimates **1–2 concurrent remote-support sessions** as the expected operating load.
+7. User has provided an initial scale estimate of **300+ users**. The user confirms that all computers in scope are **Windows computers**. The exact managed Windows endpoint count is still to be confirmed; do not assume it equals the 300+ user estimate until device inventory is checked. The user estimates **1–2 concurrent remote-support sessions** as the expected operating load.
 8. Data retention, session recording policy (if any), employee notice/consent, and India privacy/legal review.
 9. Reconcile the empty Supabase `users` table with the running application's actual identity source before operator identity mapping.
 10. Enforce Cloudflare administrator MFA and confirm all Cloudflare administrators have appropriate least-privilege access.
