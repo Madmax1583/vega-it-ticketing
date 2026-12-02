@@ -123,7 +123,7 @@ The connected Cloudflare profile exposes one account, **Amitbhatnagar617@gmail.c
 ## 10. Items not yet verified
 
 1. Actual deployed Supabase key type and runtime secrets for the Streamlit application; do not infer from README configuration.
-2. Streamlit Community Cloud is confirmed as the hosting provider; actual app settings, runtime version, configured secrets, linked GitHub branch, and deployment workflow remain unverified.
+2. Streamlit Community Cloud deployment details are partially verified from the user's App settings screenshot: repository `vega-it-ticketing`, branch `main`, main file `script.py`, and Python `3.12`. Configured secrets, deployment workflow, live runtime health, and exact deployed dependency state remain unverified.
 3. Cloudflare plan/feature entitlements, Access configuration, domain/DNS ownership decision, Tunnel design, and dedicated R2 policy.
 4. Existing domain/subdomain naming and certificate strategy.
 5. VEGA network egress policy across office, manufacturing VLANs, and remote users.
@@ -138,6 +138,22 @@ The connected Cloudflare profile exposes one account, **Amitbhatnagar617@gmail.c
 The user confirmed that the existing Vega IT Ticketing application runs on **Streamlit Community Cloud** and supplied its app URL: https://vega-it-ticketing-8eziwdcu52j5yammld9tje.streamlit.app/. The selected pattern is to retain that deployment as the interactive ticketing and technician dashboard and integrate it with a separately hosted FastAPI control plane over authenticated HTTPS. A public fetch attempt could not inspect the app runtime in this audit environment, so its live status, login flow, and deployed settings remain unverified.
 
 Community Cloud should not be treated as a persistent application server for the remote-support control plane, endpoint agent connections, TURN, or live media relay. Remote-support state must remain in authoritative external services, not local files or process memory. The exact deployed app settings, linked repository/branch, runtime, and secrets remain to be inspected read-only. No Community Cloud configuration or production deployment was changed.
+
+### 10.1 Verified Streamlit Community Cloud deployment settings
+
+The user supplied a screenshot of the Streamlit Community Cloud App settings and app header. The screenshot visibly confirms:
+
+| Setting | Verified value | Evidence / limitation |
+|---|---|---|
+| App URL | `https://vega-it-ticketing-8eziwdcu52j5yammld9tje.streamlit.app/` | Matches the app URL supplied by the user and shown in the settings |
+| GitHub repository | `vega-it-ticketing` | App header shows `vega-it-ticketing` |
+| Deployment branch | `main` | App header shows `main` |
+| Main file path | `script.py` | App header shows `script.py` |
+| Python version | `3.12` | Visible in App settings > General |
+
+**Deployment implication:** the existing Streamlit Community Cloud deployment is linked to the production-facing `main` branch and entry point `script.py`. Keep all remote-support feature work on `feature/vega-remote-support-phase0` (and later dedicated feature branches) until it has been reviewed and explicitly approved for release. Do not change the Community Cloud deployment branch or runtime as part of Phase 0.
+
+The screenshot does not expose or verify the Secrets values, GitHub repository owner/account, requirements actually installed by the current deployment, app health, authentication flow, or deployment logs. Do not request or record secret values. Those items remain unverified and should be checked only through a read-only review where needed.
 
 ## 11. Phase 0 conclusion
 
