@@ -17,7 +17,7 @@ The first delivery is device enrollment and inventory, not interactive remote co
 
 ## 2. Logical architecture
 
-1. **Vega IT Ticketing (existing Streamlit application):** entry point for ticket-linked support workflows, technician launch actions, and device inventory views. Do not embed media streaming or agent protocol handling in the existing monolithic script.
+1. **Vega IT Ticketing (existing Streamlit application on Streamlit Community Cloud):** entry point for ticket-linked support workflows, technician launch actions, and device inventory views. Retain this as the technician/admin UI. Do not embed media streaming, agent protocol handling, or persistent background services in the existing monolithic script.
 2. **Remote Support Control Plane (separate service):** FastAPI service for enrollment, device registry, policy evaluation, short-lived session authorization, WebSocket signaling, revocation, and audit event ingestion.
 3. **Cloudflare edge:** DNS, TLS, WAF/rate limiting, Access protection for administrative surfaces where appropriate, and routing to the control-plane origin. Workers may host small edge functions where useful; they are not assumed to be a drop-in host for the existing FastAPI application.
 4. **Artifact storage:** Cloudflare R2 for signed agent packages and update artifacts. Publish only versioned, signed packages; use short-lived download authorization.
@@ -25,11 +25,20 @@ The first delivery is device enrollment and inventory, not interactive remote co
 6. **Windows agent:** Windows service for device identity, outbound connectivity, health, policy, and updates; separate interactive-session process for capture and input. The service must not attempt to control the user desktop from Session 0.
 7. **Data:** Supabase PostgreSQL for remote-support metadata and audit records. Remote-support authorization must be enforced by the control plane, not by trusting UI state or a client-supplied role.
 
-## 3. Cloud deployment pattern
+## 3. Hosting and deployment pattern
 
-- Cloudflare-managed DNS and TLS for the remote-support API hostname.
+### Existing Streamlit UI
+- The existing ticketing application is confirmed by the user to run on **Streamlit Community Cloud**.
+- Keep Streamlit Community Cloud for the existing ticketing UI and the future remote-support dashboard pages.
+- Streamlit communicates with the control plane using authenticated HTTPS API requests. Use Streamlit Community Cloud secrets for UI-side configuration; never put service-role credentials, device private keys, or long-lived control-plane signing secrets in browser-visible code or endpoint agents.
+- Treat the Streamlit runtime as an interactive application host, not as the control-plane host: do not depend on it for persistent workers, Windows agent listeners, TURN, media relay, or durable local storage. Do not use the Streamlit process as the authority for session authorization.
+- Confirm the deployed app's GitHub branch, Community Cloud app settings, Python/runtime version, and configured secrets through a read-only deployment review before making any deployment change.
+- Because Community Cloud deployment/runtime behavior is managed by the platform, keep device state, session state, audit events, and artifacts in their authoritative external services rather than local files or process memory.
+
+### Separate services and edge
+- Cloudflare-managed DNS and TLS for the remote-support API hostname, subject to the domain/DNS ownership decision.
 - Cloudflare WAF/rate controls and Access for human administrative endpoints where compatible with service-to-service authentication.
-- Control plane deployed as a separately managed container/service on a cloud compute origin, reachable through a Cloudflare Tunnel or tightly restricted origin ingress. This keeps the FastAPI service portable and avoids assuming that Workers are a general-purpose container host.
+- Control plane deployed as a separately managed container/service on cloud compute, reachable through a Cloudflare Tunnel or tightly restricted origin ingress. This keeps the FastAPI service portable and avoids assuming that Workers are a general-purpose container host.
 - WebSocket signaling routed through the control-plane origin with explicit connection limits, authentication, and idle timeouts.
 - Dedicated TURN/media relay on cloud compute with required UDP/TCP/TLS listener ports documented and allow-listed. It has its own capacity, monitoring, patching, and abuse controls.
 - R2 stores signed installer/update artifacts, not live session media.
