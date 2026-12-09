@@ -1,8 +1,53 @@
+import copy
 import math
 import re
+import threading
+import time
+
 import requests
 
 _IDENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+
+CACHE_TTL = 60
+_CACHEABLE = re.compile(r"\bfrom\s+\"?(tickets|nas_?backups|users)\"?(\s|$)", re.I)
+_CACHE = {}
+_LOCK = threading.Lock()
+_LOCAL = threading.local()
+
+
+def _post(url, headers, payload, timeout):
+    s = getattr(_LOCAL, "session", None)
+    if s is None:
+        s = _LOCAL.session = requests.Session()
+    return s.post(url, headers=headers, json=payload, timeout=timeout)
+
+
+def _kind(sql):
+    head = sql.lstrip()[:6].lower()
+    if head == "select":
+        return "cacheable" if _CACHEABLE.search(sql) else "read"
+    if head == "pragma":
+        return "read"
+    return "write"
+
+
+def _cache_get(key):
+    with _LOCK:
+        hit = _CACHE.get(key)
+        if hit and time.time() - hit[0] < CACHE_TTL:
+            return copy.deepcopy(hit[1])
+        _CACHE.pop(key, None)
+    return None
+
+
+def _cache_put(key, value):
+    with _LOCK:
+        _CACHE[key] = (time.time(), copy.deepcopy(value))
+
+
+def clear_cache():
+    with _LOCK:
+        _CACHE.clear()
 
 
 def _ident(name):
@@ -40,16 +85,23 @@ class D1Client:
         self._cols = {}
 
     def query(self, sql, params=None):
-        r = requests.post(
-            self.url,
-            headers=self.headers,
-            json={"sql": sql, "params": [_clean(p) for p in (params or [])]},
-            timeout=self.timeout,
-        )
+        clean = [_clean(p) for p in (params or [])]
+        kind = _kind(sql)
+        key = ("query", sql, repr(clean))
+        if kind == "cacheable":
+            hit = _cache_get(key)
+            if hit is not None:
+                return hit
+        r = _post(self.url, self.headers, {"sql": sql, "params": clean}, self.timeout)
         body = r.json()
         if not body.get("success"):
             raise RuntimeError(f"D1 error: {body.get('errors')}")
-        return body["result"][0].get("results", [])
+        rows = body["result"][0].get("results", [])
+        if kind == "cacheable":
+            _cache_put(key, rows)
+        elif kind == "write":
+            clear_cache()
+        return rows
 
     def columns(self, table):
         if table not in self._cols:
@@ -237,16 +289,23 @@ class D1Connection:
         self.raw_url = client.url.rsplit("/", 1)[0] + "/raw"
 
     def _run(self, sql, params=()):
-        r = requests.post(
-            self.raw_url,
-            headers=self.client.headers,
-            json={"sql": sql, "params": [_clean(p) for p in (params or [])]},
-            timeout=self.client.timeout,
-        )
+        clean = [_clean(p) for p in (params or [])]
+        kind = _kind(sql)
+        key = ("raw", sql, repr(clean))
+        if kind == "cacheable":
+            hit = _cache_get(key)
+            if hit is not None:
+                return hit
+        r = _post(self.raw_url, self.client.headers, {"sql": sql, "params": clean}, self.client.timeout)
         body = r.json()
         if not body.get("success"):
             raise RuntimeError(f"D1 error: {body.get('errors')}")
-        return body["result"][0]
+        res = body["result"][0]
+        if kind == "cacheable":
+            _cache_put(key, res)
+        elif kind == "write":
+            clear_cache()
+        return res
 
     def cursor(self):
         return D1Cursor(self)
