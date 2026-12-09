@@ -159,3 +159,109 @@ class D1Query:
             return self._resp(self.client.query(sql, list(self.payload.values()) + self.params))
         sql = f"DELETE FROM {self.t}{w} RETURNING *"
         return self._resp(self.client.query(sql, self.params))
+class D1Row:
+    def __init__(self, cols, vals):
+        self._cols, self._vals = list(cols), list(vals)
+
+    def keys(self):
+        return list(self._cols)
+
+    def __getitem__(self, k):
+        if isinstance(k, (int, slice)):
+            return self._vals[k]
+        try:
+            return self._vals[self._cols.index(k)]
+        except ValueError:
+            raise IndexError(f"No item with that key: {k}")
+
+    def get(self, k, default=None):
+        try:
+            return self[k]
+        except IndexError:
+            return default
+
+    def __iter__(self):
+        return iter(self._vals)
+
+    def __len__(self):
+        return len(self._vals)
+
+
+class D1Cursor:
+    def __init__(self, conn):
+        self.conn = conn
+        self._rows, self._pos = [], 0
+        self.lastrowid, self.rowcount, self.description = None, -1, None
+
+    def execute(self, sql, params=()):
+        res = self.conn._run(sql, params)
+        data = res.get("results") or {}
+        cols = data.get("columns") or []
+        self._rows = [D1Row(cols, r) for r in (data.get("rows") or [])]
+        self._pos = 0
+        meta = res.get("meta") or {}
+        self.lastrowid = meta.get("last_row_id")
+        self.rowcount = meta.get("changes", -1)
+        self.description = [(c, None, None, None, None, None, None) for c in cols] if cols else None
+        return self
+
+    def executemany(self, sql, seq):
+        for p in seq:
+            self.execute(sql, p)
+        return self
+
+    def fetchone(self):
+        if self._pos >= len(self._rows):
+            return None
+        row = self._rows[self._pos]
+        self._pos += 1
+        return row
+
+    def fetchall(self):
+        rows = self._rows[self._pos:]
+        self._pos = len(self._rows)
+        return rows
+
+    def __iter__(self):
+        return iter(self.fetchall())
+
+    def close(self):
+        pass
+
+
+class D1Connection:
+    row_factory = None
+
+    def __init__(self, client):
+        self.client = client
+        self.raw_url = client.url.rsplit("/", 1)[0] + "/raw"
+
+    def _run(self, sql, params=()):
+        r = requests.post(
+            self.raw_url,
+            headers=self.client.headers,
+            json={"sql": sql, "params": [_clean(p) for p in (params or [])]},
+            timeout=self.client.timeout,
+        )
+        body = r.json()
+        if not body.get("success"):
+            raise RuntimeError(f"D1 error: {body.get('errors')}")
+        return body["result"][0]
+
+    def cursor(self):
+        return D1Cursor(self)
+
+    def execute(self, sql, params=()):
+        return self.cursor().execute(sql, params)
+
+    def executemany(self, sql, seq):
+        return self.cursor().executemany(sql, seq)
+
+    def commit(self):
+        pass
+
+    def rollback(self):
+        pass
+
+    def close(self):
+        pass

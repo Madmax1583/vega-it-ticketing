@@ -296,6 +296,10 @@ st.markdown(
 )
 
 def get_db_connection():
+    _c = globals().get("supabase_client")
+    if _c is not None and _c.__class__.__name__ == "D1Client":
+        from db.d1_client import D1Connection
+        return D1Connection(_c)
     conn = sqlite3.connect("it_ops.db", check_same_thread=False)
     conn.row_factory = sqlite3.Row
     return conn
@@ -454,6 +458,9 @@ def seed_default_users(conn):
     conn.commit()
 
 def init_support_data(conn):
+    if conn.__class__.__name__ == "D1Connection":
+        globals()["conn_global_for_pdf"] = conn
+        return
     ensure_support_tables(conn)
     ensure_enterprise_extension_tables(conn)
     globals()["conn_global_for_pdf"] = conn
