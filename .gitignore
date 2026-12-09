@@ -96,3 +96,6 @@ Thumbs.db
 /data/vega_ticketing_dev.db-wal
 /data/vega_ticketing_dev.db-shm
 /data/vega_ticketing_dev.db-journal
+.venv-d1/
+.wrangler/
+*.bak

@@ -37,6 +37,7 @@ class D1Client:
         )
         self.headers = {"Authorization": f"Bearer {api_token}"}
         self.timeout = timeout
+        self._cols = {}
 
     def query(self, sql, params=None):
         r = requests.post(
@@ -50,27 +51,73 @@ class D1Client:
             raise RuntimeError(f"D1 error: {body.get('errors')}")
         return body["result"][0].get("results", [])
 
+    def columns(self, table):
+        if table not in self._cols:
+            rows = self.query(f"PRAGMA table_info({_ident(table)})")
+            self._cols[table] = {r["name"] for r in rows}
+        return self._cols[table]
+
+    def map_name(self, table, col):
+        cols = self.columns(table)
+        if col in cols:
+            return col
+        flat = col.replace("_", "").lower()
+        return flat if flat in cols else col
+
+    def map_cols(self, table, row):
+        cols = self.columns(table)
+        out = {}
+        for k, v in row.items():
+            m = self.map_name(table, k)
+            if m not in cols:
+                raise ValueError(f"Unknown column '{k}' for table '{table}'")
+            out[m] = v
+        return out
+
     def table(self, name):
         return D1Query(self, name)
 
 
+READ_RENAMES = {
+    "tickets": {
+        "username": "user_name",
+        "attendedby": "attended_by",
+        "starttime": "start_time",
+        "closetime": "close_time",
+        "resolutiontime": "resolution_time",
+    },
+    "nasbackups": {
+        "servername": "server_name",
+        "storageused": "storage_used",
+    },
+}
+
+
 class D1Query:
     def __init__(self, client, table):
-        self.client, self.t = client, _ident(table)
+        self.client, self.name, self.t = client, table, _ident(table)
         self.op, self.cols, self.payload = "select", "*", None
         self.where, self.params, self.lim = [], [], None
 
+    def _resp(self, rows):
+        ren = READ_RENAMES.get(self.name.replace("_", "").lower(), {})
+        if ren:
+            rows = [{ren.get(k, k): v for k, v in r.items()} for r in rows]
+        return D1Response(rows)
+
     def select(self, cols="*", count=None):
         self.op = "select"
-        self.cols = "*" if cols.strip() == "*" else ", ".join(_ident(c.strip()) for c in cols.split(","))
+        self.cols = "*" if cols.strip() == "*" else ", ".join(
+            _ident(self.client.map_name(self.name, c.strip())) for c in cols.split(",")
+        )
         return self
 
     def insert(self, row):
-        self.op, self.payload = "insert", dict(row)
+        self.op, self.payload = "insert", self.client.map_cols(self.name, dict(row))
         return self
 
     def update(self, row):
-        self.op, self.payload = "update", dict(row)
+        self.op, self.payload = "update", self.client.map_cols(self.name, dict(row))
         return self
 
     def delete(self):
@@ -78,13 +125,13 @@ class D1Query:
         return self
 
     def eq(self, col, val):
-        self.where.append(f"{_ident(col)} = ?")
+        self.where.append(f"{_ident(self.client.map_name(self.name, col))} = ?")
         self.params.append(val)
         return self
 
     def ilike(self, col, val):
         op = "LIKE" if "%" in str(val) else "="
-        self.where.append(f"lower({_ident(col)}) {op} lower(?)")
+        self.where.append(f"lower({_ident(self.client.map_name(self.name, col))}) {op} lower(?)")
         self.params.append(val)
         return self
 
@@ -98,17 +145,17 @@ class D1Query:
             sql = f"SELECT {self.cols} FROM {self.t}{w}"
             if self.lim:
                 sql += f" LIMIT {self.lim}"
-            return D1Response(self.client.query(sql, self.params))
+            return self._resp(self.client.query(sql, self.params))
         if self.op == "insert":
             keys = list(self.payload)
             sql = (f"INSERT INTO {self.t} ({', '.join(_ident(k) for k in keys)}) "
                    f"VALUES ({', '.join('?' for _ in keys)}) RETURNING *")
-            return D1Response(self.client.query(sql, [self.payload[k] for k in keys]))
+            return self._resp(self.client.query(sql, [self.payload[k] for k in keys]))
         if not w:
             raise ValueError("Refusing UPDATE/DELETE without a WHERE clause")
         if self.op == "update":
             sets = ", ".join(f"{_ident(k)} = ?" for k in self.payload)
             sql = f"UPDATE {self.t} SET {sets}{w} RETURNING *"
-            return D1Response(self.client.query(sql, list(self.payload.values()) + self.params))
+            return self._resp(self.client.query(sql, list(self.payload.values()) + self.params))
         sql = f"DELETE FROM {self.t}{w} RETURNING *"
-        return D1Response(self.client.query(sql, self.params))
+        return self._resp(self.client.query(sql, self.params))
