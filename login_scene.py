@@ -81,6 +81,21 @@ div[data-testid="column"] .stContainer:has(input){margin-top:0 !important}
 @keyframes it-chip{0%,100%{box-shadow:none;border-color:rgba(56,189,248,.25)}50%{box-shadow:0 0 14px rgba(56,189,248,.35);border-color:rgba(56,189,248,.6)}}
 @media (max-width:900px){.it-bottom{grid-template-columns:1fr}.v-left{min-height:auto;padding:26px 22px}}
 @media (prefers-reduced-motion: reduce){.v-left,.v-grid,.v-scan,.v-bin,.it-link,.it-pkt,.it-orbit,.it-halo,.it-ring,.it-chip,.it-ul b,.it-ub em,.it-cap i,.it-rack-head i,.v-accent{animation:none}.it-line{animation:none;width:100%}}
+.v-left{height:calc(100vh - 6rem);min-height:520px;padding:26px 32px;gap:12px}
+.v-left .login-title-sub{margin-top:8px}
+.v-left .login-brand-lockup{margin-bottom:8px}
+.v-left .login-brand-lockup img{margin-bottom:6px}
+.it-scene{flex:1 1 auto;min-height:0;grid-template-rows:auto minmax(0,1fr) auto auto;gap:12px;margin-top:0}
+.it-net{height:100%;max-height:none}
+.it-term{padding:8px 12px 10px;font-size:.74rem}
+.it-line{line-height:1.55}
+.it-rack{padding:8px 12px}
+.it-rack-head{margin-bottom:6px}
+.it-unit{padding:4px 8px;margin-bottom:4px}
+.it-chip{padding:4px 10px;font-size:.7rem}
+@media (max-height:760px){.it-chips{display:none}}
+@media (max-height:640px){.it-bottom{display:none}}
+@media (max-width:900px){.v-left{height:auto;min-height:0}.it-scene{grid-template-rows:none}.it-net{height:auto;max-height:260px}}
 </style>"""
 
 
