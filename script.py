@@ -1286,7 +1286,7 @@ def login_page(conn):
             '<div class="v-top">'
             '<div class="login-eyebrow">IT Operations</div>'
             f'<div class="login-brand-lockup">{vega_html}{knitpro_html}</div>'
-            '<div class="login-title-sub">Unified IT ticketing, technician operations, analytics, and infrastructure visibility.</div>'
+            '<div class="login-title-sub" style="font-size:1.5rem;font-weight:700;">Vega KnitPro Ticketing</div>'
             '<div class="login-note">Built for structured incident logging, role-based access, and cleaner operational reporting across Vega and KnitPro support environments.</div>'
             '</div>'
             + IT_LOGIN_SCENE +
