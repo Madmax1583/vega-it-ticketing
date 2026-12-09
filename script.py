@@ -28,6 +28,7 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 from supabase import create_client
+from login_scene import IT_LOGIN_SCENE, inject_login_scene_css
 
 # ==========================================
 # 1. STREAMLIT CONFIG & GLOBAL STYLE SHEET
@@ -1272,6 +1273,7 @@ def build_line_chart(df, xcol, ycol, color="#3b82f6"):
     return alt.Chart(df).mark_line(point=True, strokeWidth=3).encode(x=alt.X(xcol, title=None), y=alt.Y(ycol, title=None), color=alt.value(color), tooltip=list(df.columns)).properties(height=280)
 
 def login_page(conn):
+    inject_login_scene_css()
     vega_logo = find_logo_filename("vega_logo.png")
     knitpro_logo = find_logo_filename("knitpro_logo.png")
     vega_html = f'<img src="data:image/png;base64,{image_to_base64(vega_logo)}" alt="Vega logo" style="max-width:220px; height:auto;">' if vega_logo else '<div style="font-size:2.8rem;font-weight:800;color:#22d3ee;">VEGA</div>'
@@ -1279,31 +1281,27 @@ def login_page(conn):
 
     left_col, right_col = st.columns([1.38, 1.0], gap="large")
     with left_col:
-        st.markdown(f"""
-        <div class="login-panel-left">
-            <div>
-                <div class="login-eyebrow">IT Operations</div>
-                <div class="login-brand-lockup">{vega_html}{knitpro_html}</div>
-                <div class="login-title-sub">Unified IT ticketing, technician operations, analytics, and infrastructure visibility.</div>
-            </div>
-            <div class="login-note">Built for structured incident logging, role-based access, and cleaner operational reporting across Vega and KnitPro support environments.</div>
-        </div>
-        """, unsafe_allow_html=True)
+        st.markdown(
+            '<div class="v-left">'
+            '<div class="v-top">'
+            '<div class="login-eyebrow">IT Operations</div>'
+            f'<div class="login-brand-lockup">{vega_html}{knitpro_html}</div>'
+            '<div class="login-title-sub">Unified IT ticketing, technician operations, analytics, and infrastructure visibility.</div>'
+            '<div class="login-note">Built for structured incident logging, role-based access, and cleaner operational reporting across Vega and KnitPro support environments.</div>'
+            '</div>'
+            + IT_LOGIN_SCENE +
+            '</div>',
+            unsafe_allow_html=True,
+        )
 
     with right_col:
-        top_spacer, card_slot, form_slot, bottom_spacer = st.columns([0.06, 0.88, 0.88, 0.06])
-        with card_slot:
-            st.markdown('<div class="login-panel-right" style="min-height:auto; padding-bottom:0;"><div class="login-form-shell" style="transform:none; margin-bottom:20px;"><div class="login-accent-line"></div><div class="login-mini">Vega IT Access</div><div class="login-h1">Sign in</div><div class="login-subcopy">Use your assigned account to access the dashboard.</div></div></div>', unsafe_allow_html=True)
-        with form_slot:
-            username = st.text_input("Username", placeholder="Enter your username", key="login_username").strip().lower()
-            
-            # Show / Hide password feature added directly here
-            show_pw = st.checkbox("Show Password", key="toggle_login_pw")
-            pw_type = "text" if show_pw else "password"
-            password = st.text_input("Password", type=pw_type, placeholder="Enter your password", key="login_password")
-            
-            login_clicked = st.button("Login", use_container_width=True, key="login_button")
-            st.markdown('<div class="login-support">Need account support? <span class="linkish">Contact administrator</span></div><div class="login-footer"><span class="linkish">Terms</span><span class="linkish">Policy</span><span>© 2026 Vega Industries Pvt. Ltd.</span></div>', unsafe_allow_html=True)
+        st.markdown('<div class="v-right"><div class="v-accent"></div><div class="v-mini">Vega IT Access</div><div class="v-h1">Sign in</div><div class="v-sub">Use your assigned account to access the dashboard.</div></div>', unsafe_allow_html=True)
+        username = st.text_input("Username", placeholder="Enter your username", key="login_username").strip().lower()
+        show_pw = st.checkbox("Show Password", key="toggle_login_pw")
+        pw_type = "text" if show_pw else "password"
+        password = st.text_input("Password", type=pw_type, placeholder="Enter your password", key="login_password")
+        login_clicked = st.button("Login", use_container_width=True, key="login_button")
+        st.markdown('<div class="v-support">Need account support? <span class="v-link">Contact administrator</span></div><div class="v-footer"><span class="v-link">Terms</span><span class="v-link">Policy</span><span>&copy; 2026 Vega Industries Pvt. Ltd.</span></div>', unsafe_allow_html=True)
 
     if login_clicked:
         pending_user = get_user_by_username(conn, username)
