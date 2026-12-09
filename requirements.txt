@@ -21,3 +21,4 @@ pytest-cov==5.0.0
 
 # Type Checking (optional)
 mypy==1.11.2
+requests>=2.31

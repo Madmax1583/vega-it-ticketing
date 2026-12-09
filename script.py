@@ -600,6 +600,15 @@ def current_period_ticket_df(df, freq="Daily"):
 
 @st.cache_resource
 def init_supabase():
+    if "d1" in st.secrets:
+        try:
+            from db.d1_client import D1Client
+            d = st.secrets["d1"]
+            client = D1Client(d["account_id"], d["database_id"], d["api_token"])
+            client.query("select 1")
+            return client
+        except Exception:
+            pass
     if "supabase" not in st.secrets:
         return None
     url = st.secrets["supabase"].get("url", "")
